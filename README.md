@@ -122,6 +122,58 @@ import { Viewer } from "@scottjgilbert/lexical-blog-editor/viewer";
 | `state`    | `EditorState \| string` | **Required** | Serialized editor state string (from `JSON.stringify(editorState.toJSON())`) or an `EditorState` instance |
 | `sanitize` | `boolean`               | `true`       | Sanitizes generated HTML with DOMPurify and an iframe allowlist for YouTube, Figma, and Twitter embeds    |
 
+### Custom Components
+
+Override the default Link, Image, Video, and Iframe components with your own implementations. This is useful for integrating with Next.js Image components, custom link handlers, or other frameworks.
+
+#### Example 1: Per-instance Override (Props)
+
+Override components for individual Viewer instances:
+
+```tsx
+import { Viewer } from "@scottjgilbert/lexical-blog-editor/viewer";
+import NextImage from "next/image";
+
+export function MyBlogPost({ state }: { state: string }) {
+  return (
+    <Viewer
+      state={state}
+      components={{
+        Image: NextImage,
+      }}
+    />
+  );
+}
+```
+
+#### Example 2: Global Override (Context)
+
+Use the `ComponentProvider` to set custom components globally for multiple Viewer instances:
+
+```tsx
+import { Viewer, ComponentProvider } from "@scottjgilbert/lexical-blog-editor/viewer";
+import NextImage from "next/image";
+import NextLink from "next/link";
+
+export function BlogLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <ComponentProvider
+      components={{
+        Image: NextImage,
+        Link: NextLink,
+      }}
+    >
+      {children}
+    </ComponentProvider>
+  );
+}
+
+// Now all Viewer instances within this provider use NextImage and NextLink
+export function MyBlogPost({ state }: { state: string }) {
+  return <Viewer state={state} />;
+}
+```
+
 ## Features
 
 ### Rich Text Editing
