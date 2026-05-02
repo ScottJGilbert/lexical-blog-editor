@@ -10,10 +10,13 @@ import { stripHtmlCode } from "@igorskyflyer/strip-html";
 import { Tweet } from "react-tweet";
 import parse, { Element } from "html-react-parser";
 import theme from "../themes/ViewerTheme";
+import { useComponentContext, getComponent } from "./context";
+import type { ViewerComponentOverrides } from "./types/ComponentTypes";
 
 export interface ViewerProps {
   state: EditorState | string;
   sanitize?: boolean;
+  components?: ViewerComponentOverrides;
 }
 
 /**
@@ -29,6 +32,7 @@ export interface ViewerProps {
 export const Viewer: React.FC<ViewerProps> = ({
   state,
   sanitize = true,
+  components,
 }: ViewerProps): JSX.Element => {
   // Create editor instance per component to avoid module-level singleton issues
   const editor = useMemo(
@@ -44,6 +48,14 @@ export const Viewer: React.FC<ViewerProps> = ({
       }),
     [],
   );
+
+  const contextComponents = useComponentContext();
+
+  const getReplacementComponent = (
+    componentName: keyof ViewerComponentOverrides,
+  ) => {
+    return getComponent(componentName, components, contextComponents);
+  };
   try {
     if (typeof state === "string") {
       if (sanitize) state = stripHtmlCode(state);
@@ -101,13 +113,73 @@ export const Viewer: React.FC<ViewerProps> = ({
 
     const parsedContent = parse(clean, {
       replace: (domNode) => {
-        if (
-          domNode instanceof Element &&
-          domNode.name === "div" &&
-          domNode.attribs["data-lexical-tweet-id"]
-        ) {
-          const tweetId = domNode.attribs["data-lexical-tweet-id"];
-          return <Tweet id={tweetId} />;
+        if (domNode instanceof Element) {
+          // Handle Twitter embeds
+          if (
+            domNode.name === "div" &&
+            domNode.attribs["data-lexical-tweet-id"]
+          ) {
+            const tweetId = domNode.attribs["data-lexical-tweet-id"];
+            return <Tweet id={tweetId} />;
+          }
+
+          // Handle Link components
+          if (domNode.name === "a") {
+            const LinkComponent = getReplacementComponent("Link");
+            return (
+              <LinkComponent
+                href={domNode.attribs.href || ""}
+                title={domNode.attribs.title}
+                className={domNode.attribs.class}
+              >
+                {domNode.children}
+              </LinkComponent>
+            );
+          }
+
+          // Handle Image components
+          if (domNode.name === "img") {
+            const ImageComponent = getReplacementComponent("Image");
+            return (
+              <ImageComponent
+                src={domNode.attribs.src || ""}
+                alt={domNode.attribs.alt || ""}
+                width={domNode.attribs.width}
+                height={domNode.attribs.height}
+                className={domNode.attribs.class}
+              />
+            );
+          }
+
+          // Handle Video components
+          if (domNode.name === "video") {
+            const VideoComponent = getReplacementComponent("Video");
+            return (
+              <VideoComponent
+                src={domNode.attribs.src || ""}
+                controls={domNode.attribs.controls !== undefined}
+                width={domNode.attribs.width}
+                height={domNode.attribs.height}
+                className={domNode.attribs.class}
+              />
+            );
+          }
+
+          // Handle Iframe components
+          if (domNode.name === "iframe") {
+            const IframeComponent = getReplacementComponent("Iframe");
+            return (
+              <IframeComponent
+                src={domNode.attribs.src || ""}
+                width={domNode.attribs.width}
+                height={domNode.attribs.height}
+                frameBorder={domNode.attribs.frameborder}
+                allow={domNode.attribs.allow}
+                allowFullscreen={domNode.attribs.allowfullscreen !== undefined}
+                className={domNode.attribs.class}
+              />
+            );
+          }
         }
       },
     });
