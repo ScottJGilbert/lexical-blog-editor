@@ -9,7 +9,7 @@ export interface LinkProps {
 
 export interface ImageProps {
   src: string;
-  alt: string;
+  alt: string; // Required; use empty string for decorative images
   className?: string;
   width?: number | string;
   height?: number | string;
@@ -28,9 +28,9 @@ export interface IframeProps {
   className?: string;
   width?: number | string;
   height?: number | string;
-  frameborder?: number | string;
+  frameBorder?: number | string;
   allow?: string;
-  allowfullscreen?: boolean;
+  allowFullscreen?: boolean;
 }
 
 export interface ViewerComponentOverrides {
