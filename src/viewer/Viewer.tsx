@@ -10,10 +10,13 @@ import { Tweet } from "react-tweet";
 import parse, { Element } from "html-react-parser";
 import { JSDOM } from "jsdom";
 import theme from "../themes/ViewerTheme";
+import { getComponent } from "./context";
+import type { ViewerComponentOverrides } from "./types/ComponentTypes";
 
 export interface ViewerProps {
   state: EditorState | string;
   sanitize?: boolean;
+  components?: ViewerComponentOverrides;
 }
 
 /**
@@ -29,6 +32,7 @@ export interface ViewerProps {
 export const Viewer: React.FC<ViewerProps> = ({
   state,
   sanitize = true,
+  components,
 }: ViewerProps): JSX.Element => {
   if (typeof window === "undefined") {
     (global as any).window = new JSDOM("").window;
@@ -105,18 +109,89 @@ export const Viewer: React.FC<ViewerProps> = ({
         clean = $generateHtmlFromNodes(editor);
       });
 
+    const getReplacementComponent = (
+      componentName: keyof ViewerComponentOverrides,
+    ) => {
+      // Note: In server-side component, we can't use useComponentContext hook
+      // Components are resolved using defaults only in SSR context
+      // Clients using client.tsx can use context
+      return getComponent(componentName, components, undefined);
+    };
+
     const parsedContent = parse(clean, {
       replace: (domNode) => {
         if (
           domNode &&
           typeof domNode === "object" &&
           "name" in domNode &&
-          "attribs" in domNode &&
-          domNode.name === "div" &&
-          domNode.attribs["data-lexical-tweet-id"]
+          "attribs" in domNode
         ) {
-          const tweetId = domNode.attribs["data-lexical-tweet-id"];
-          return <Tweet id={tweetId} />;
+          // Handle Twitter embeds
+          if (
+            domNode.name === "div" &&
+            domNode.attribs["data-lexical-tweet-id"]
+          ) {
+            const tweetId = domNode.attribs["data-lexical-tweet-id"];
+            return <Tweet id={tweetId} />;
+          }
+
+          // Handle Link components
+          if (domNode.name === "a") {
+            const LinkComponent = getReplacementComponent("Link");
+            return (
+              <LinkComponent
+                href={domNode.attribs.href || ""}
+                title={domNode.attribs.title}
+                className={domNode.attribs.class}
+              >
+                {domNode.children}
+              </LinkComponent>
+            );
+          }
+
+          // Handle Image components
+          if (domNode.name === "img") {
+            const ImageComponent = getReplacementComponent("Image");
+            return (
+              <ImageComponent
+                src={domNode.attribs.src || ""}
+                alt={domNode.attribs.alt || ""}
+                width={domNode.attribs.width}
+                height={domNode.attribs.height}
+                className={domNode.attribs.class}
+              />
+            );
+          }
+
+          // Handle Video components
+          if (domNode.name === "video") {
+            const VideoComponent = getReplacementComponent("Video");
+            return (
+              <VideoComponent
+                src={domNode.attribs.src || ""}
+                controls={domNode.attribs.controls !== undefined}
+                width={domNode.attribs.width}
+                height={domNode.attribs.height}
+                className={domNode.attribs.class}
+              />
+            );
+          }
+
+          // Handle Iframe components
+          if (domNode.name === "iframe") {
+            const IframeComponent = getReplacementComponent("Iframe");
+            return (
+              <IframeComponent
+                src={domNode.attribs.src || ""}
+                width={domNode.attribs.width}
+                height={domNode.attribs.height}
+                frameBorder={domNode.attribs.frameborder}
+                allow={domNode.attribs.allow}
+                allowFullscreen={domNode.attribs.allowfullscreen !== undefined}
+                className={domNode.attribs.class}
+              />
+            );
+          }
         }
       },
     });
