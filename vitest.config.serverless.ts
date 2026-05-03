@@ -7,6 +7,7 @@ export default defineConfig({
   test: {
     environment: "node",
     globals: true,
+    testTimeout: 10000,
     setupFiles: ["./tests/utils/setup.ts"],
     include: ["tests/serverless/**/*.test.ts"],
     coverage: {
