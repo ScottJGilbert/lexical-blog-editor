@@ -1,0 +1,37 @@
+version: "3.8"
+
+services:
+  lambda-tests:
+    image: public.ecr.aws/lambda/nodejs:20
+    working_dir: /var/task
+    volumes:
+      - .:/var/task
+    environment:
+      NODE_ENV: test
+      AWS_LAMBDA_FUNCTION_NAME: test-function
+      AWS_LAMBDA_LOG_TYPE: Tail
+    command: >
+      sh -c "npm install -g pnpm &&
+             pnpm install &&
+             pnpm exec vitest run --config vitest.config.serverless.ts --grep='lambda'"
+    networks:
+      - test-network
+
+  vercel-tests:
+    image: node:20-alpine
+    working_dir: /app
+    volumes:
+      - .:/app
+    environment:
+      NODE_ENV: test
+      VERCEL_ENV: production
+    command: >
+      sh -c "npm install -g pnpm &&
+             pnpm install &&
+             pnpm exec vitest run --config vitest.config.serverless.ts --grep='vercel'"
+    networks:
+      - test-network
+
+networks:
+  test-network:
+    driver: bridge
