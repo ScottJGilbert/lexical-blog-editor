@@ -8,7 +8,7 @@ export default defineConfig({
     environment: "node",
     globals: true,
     testTimeout: 10000,
-    setupFiles: ["./tests/utils/setup.ts"],
+    setupFiles: ["./tests/utils/setup-serverless.ts"],
     include: ["tests/serverless/**/*.test.ts"],
     coverage: {
       provider: "v8",
