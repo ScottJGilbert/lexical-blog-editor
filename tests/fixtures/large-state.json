@@ -1,0 +1,11 @@
+{
+  "description": "Large editor state for performance and memory testing",
+  "root": {
+    "children": [],
+    "direction": "ltr",
+    "format": "",
+    "indent": 0,
+    "type": "root",
+    "version": 1
+  }
+}
