@@ -9,7 +9,7 @@ export default defineConfig({
     globals: true,
     testTimeout: 10000,
     setupFiles: ["./tests/utils/setup.ts"],
-    include: ["tests/unit/**/*.test.ts", "tests/client/**/*.test.{ts,tsx}"],
+    include: ["tests/unit/**/*.test.ts", "tests/client/**/*.test.{ts,tsx}", "tests/integration/**/*.test.ts"],
     exclude: ["tests/server/**", "tests/serverless/**"],
     coverage: {
       provider: "v8",
