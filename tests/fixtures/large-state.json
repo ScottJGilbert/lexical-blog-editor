@@ -1,7 +1,27 @@
 {
-  "description": "Large editor state for performance and memory testing",
+  "description": "Large editor state with 1000 paragraphs for performance testing",
   "root": {
-    "children": [],
+    "children": [
+      {
+        "children": [
+          {
+            "detail": 0,
+            "format": 0,
+            "mode": "normal",
+            "style": "",
+            "text": "Large State Performance Test",
+            "type": "text",
+            "version": 1
+          }
+        ],
+        "direction": "ltr",
+        "format": "",
+        "indent": 0,
+        "type": "heading",
+        "tag": "h1",
+        "version": 1
+      }
+    ],
     "direction": "ltr",
     "format": "",
     "indent": 0,
