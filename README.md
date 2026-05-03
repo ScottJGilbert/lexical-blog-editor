@@ -122,6 +122,49 @@ import { Viewer } from "@scottjgilbert/lexical-blog-editor/viewer";
 | `state`    | `EditorState \| string` | **Required** | Serialized editor state string (from `JSON.stringify(editorState.toJSON())`) or an `EditorState` instance |
 | `sanitize` | `boolean`               | `true`       | Sanitizes generated HTML with DOMPurify and an iframe allowlist for YouTube, Figma, and Twitter embeds    |
 
+### Custom Components
+
+Override the default Link, Image, Video, and Iframe components with your own implementations. This is useful for integrating with Next.js Image components, custom link handlers, specialized video players, or other framework-specific optimizations.
+
+The Viewer supports two patterns for custom components:
+
+1. **Per-instance props** — Override components for individual Viewer instances
+2. **Global context provider** — Set defaults for all Viewers in a subtree
+
+For a comprehensive guide with detailed examples, framework integrations, TypeScript support, and best practices, see the [Custom Components Guide](./docs/custom-components.md).
+
+#### Quick Example: Next.js Integration
+
+```tsx
+import { Viewer, ComponentProvider } from "@scottjgilbert/lexical-blog-editor/viewer";
+import Image from "next/image";
+import Link from "next/link";
+
+export function BlogApp({ children }: { children: React.ReactNode }) {
+  return (
+    <ComponentProvider
+      components={{
+        Image,
+        Link,
+      }}
+    >
+      {children}
+    </ComponentProvider>
+  );
+}
+
+export function BlogPost({ state }: { state: string }) {
+  return <Viewer state={state} />;
+}
+```
+
+#### Supported Components
+
+- **Link** — Replace `<a>` with custom link components (e.g., Next.js `Link`)
+- **Image** — Replace `<img>` with optimized image components (e.g., Next.js `Image`)
+- **Video** — Replace `<video>` with custom video players
+- **Iframe** — Replace `<iframe>` for embeds and third-party content
+
 ## Features
 
 ### Rich Text Editing
