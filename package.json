@@ -29,7 +29,16 @@
   "scripts": {
     "build": "tsc && pnpm run copy-assets",
     "copy-assets": "copyfiles -u 1 \"src/**/*.{css,png,jpg,jpeg,gif,svg,webp}\" build/",
-    "prepublishOnly": "pnpm run build"
+    "prepublishOnly": "pnpm run build",
+    "test": "vitest run",
+    "test:unit": "vitest run --config vitest.config.ts --grep=\"^(?!.*client)\"",
+    "test:client": "vitest run --config vitest.config.ts --grep=\"client\"",
+    "test:server": "vitest run --config vitest.config.server.ts",
+    "test:serverless": "docker-compose -f docker-compose.test.yml up --exit-code-from lambda-tests",
+    "test:watch": "vitest --config vitest.config.ts",
+    "test:coverage": "vitest run --config vitest.config.ts --coverage",
+    "test:ci": "vitest run --config vitest.config.ts",
+    "test:ci:full": "vitest run --config vitest.config.ts && vitest run --config vitest.config.server.ts"
   },
   "keywords": [
     "lexical",
