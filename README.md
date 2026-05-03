@@ -124,43 +124,28 @@ import { Viewer } from "@scottjgilbert/lexical-blog-editor/viewer";
 
 ### Custom Components
 
-Override the default Link, Image, Video, and Iframe components with your own implementations. This is useful for integrating with Next.js Image components, custom link handlers, or other frameworks.
+Override the default Link, Image, Video, and Iframe components with your own implementations. This is useful for integrating with Next.js Image components, custom link handlers, specialized video players, or other framework-specific optimizations.
 
-#### Example 1: Per-instance Override (Props)
+The Viewer supports two patterns for custom components:
 
-Override components for individual Viewer instances:
+1. **Per-instance props** — Override components for individual Viewer instances
+2. **Global context provider** — Set defaults for all Viewers in a subtree
 
-```tsx
-import { Viewer } from "@scottjgilbert/lexical-blog-editor/viewer";
-import NextImage from "next/image";
+For a comprehensive guide with detailed examples, framework integrations, TypeScript support, and best practices, see the [Custom Components Guide](./docs/custom-components.md).
 
-export function MyBlogPost({ state }: { state: string }) {
-  return (
-    <Viewer
-      state={state}
-      components={{
-        Image: NextImage,
-      }}
-    />
-  );
-}
-```
-
-#### Example 2: Global Override (Context)
-
-Use the `ComponentProvider` to set custom components globally for multiple Viewer instances:
+#### Quick Example: Next.js Integration
 
 ```tsx
 import { Viewer, ComponentProvider } from "@scottjgilbert/lexical-blog-editor/viewer";
-import NextImage from "next/image";
-import NextLink from "next/link";
+import Image from "next/image";
+import Link from "next/link";
 
-export function BlogLayout({ children }: { children: React.ReactNode }) {
+export function BlogApp({ children }: { children: React.ReactNode }) {
   return (
     <ComponentProvider
       components={{
-        Image: NextImage,
-        Link: NextLink,
+        Image,
+        Link,
       }}
     >
       {children}
@@ -168,11 +153,17 @@ export function BlogLayout({ children }: { children: React.ReactNode }) {
   );
 }
 
-// Now all Viewer instances within this provider use NextImage and NextLink
-export function MyBlogPost({ state }: { state: string }) {
+export function BlogPost({ state }: { state: string }) {
   return <Viewer state={state} />;
 }
 ```
+
+#### Supported Components
+
+- **Link** — Replace `<a>` with custom link components (e.g., Next.js `Link`)
+- **Image** — Replace `<img>` with optimized image components (e.g., Next.js `Image`)
+- **Video** — Replace `<video>` with custom video players
+- **Iframe** — Replace `<iframe>` for embeds and third-party content
 
 ## Features
 
