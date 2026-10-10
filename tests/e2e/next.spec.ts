@@ -106,6 +106,28 @@ test.describe("client editor under SSR", () => {
     expect(problems.filter((p) => /hydrat|did not match|Warning:|Minified React error/i.test(p))).toEqual([]);
   });
 
+  test("code blocks are highlighted: client bundles resolve the browser build of the shiki catalog", async ({ page }) => {
+    await page.goto("/client");
+    await page.locator(".ContentEditable__root").click();
+    await page.keyboard.press("ControlOrMeta+A");
+    await page.keyboard.press("Backspace");
+    await page.keyboard.type("/code");
+    await page.locator(".component-picker-menu .item", { hasText: /^\s*Code\s*$/ }).click();
+    await page.keyboard.type("const answer = 42;");
+    await expect
+      .poll(() =>
+        page.locator("code.PlaygroundEditorTheme__code span[style*='color']").evaluateAll(
+          (els) => new Set(els.map((el) => (el as HTMLElement).style.color)).size,
+        ),
+      )
+      .toBeGreaterThan(1);
+    // The language menu is populated from the catalog too (an empty catalog would leave it blank).
+    await page.locator('button[aria-label="Select language category"]').click();
+    await page.locator(".dropdown .item", { hasText: /^\s*Backend\s*$/ }).click();
+    await page.locator('button[aria-label="Select language"]').first().click();
+    expect(await page.locator(".dropdown .item").count()).toBeGreaterThan(15);
+  });
+
   test("the callout extension works under Next", async ({ page }) => {
     await page.goto("/client");
     await page.locator(".ContentEditable__root").click();

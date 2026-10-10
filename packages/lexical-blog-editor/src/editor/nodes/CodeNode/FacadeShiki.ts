@@ -21,8 +21,8 @@ import {
 } from "@shikijs/core";
 import { createJavaScriptRegexEngine } from "@shikijs/engine-javascript";
 import { $createLineBreakNode, $createTabNode, $getNodeByKey } from "lexical";
-import { bundledLanguagesInfo } from "shiki/langs";
-import { bundledThemesInfo } from "shiki/themes";
+// Resolved by the consumer's bundler: the full catalog for browsers, an empty one for server bundles.
+import { bundledLanguagesInfo, bundledThemesInfo } from "#shiki-catalog";
 
 const shiki = createHighlighterCoreSync({
   engine: createJavaScriptRegexEngine(),

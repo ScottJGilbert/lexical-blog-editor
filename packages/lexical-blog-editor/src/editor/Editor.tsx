@@ -126,7 +126,7 @@ export interface EditorProps extends MediaUploadOptions {
 function OnChangePlugin({
   onChange,
 }: {
-  onChange: (state: EditorState) => void;
+  onChange?: (state: EditorState) => void;
 }) {
   const [editor] = useLexicalComposerContext();
   // Keep the latest callback without re-registering the listener.
@@ -135,7 +135,7 @@ function OnChangePlugin({
   useEffect(
     () =>
       editor.registerUpdateListener(({ editorState }) => {
-        latest.current(editorState);
+        latest.current?.(editorState);
       }),
     [editor],
   );

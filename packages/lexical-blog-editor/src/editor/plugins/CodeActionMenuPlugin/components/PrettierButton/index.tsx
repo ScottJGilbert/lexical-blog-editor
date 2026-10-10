@@ -13,40 +13,13 @@ import { $isCodeNode } from "../../../../nodes/CodeNode/CodeNode";
 import { $getNearestNodeFromDOMNode, LexicalEditor } from "lexical";
 import { Options } from "prettier";
 import { useState } from "react";
+// Resolved by the consumer's bundler: real loaders for browsers, a stub for server bundles.
+import { loadPrettierFormat, loadPrettierParserByLang } from "#prettier-loader";
 
 interface Props {
   lang: string;
   editor: LexicalEditor;
   getCodeDOMNode: () => HTMLElement | null;
-}
-
-const PRETTIER_PARSER_MODULES = {
-  css: [() => import("prettier/parser-postcss")],
-  html: [() => import("prettier/parser-html")],
-  js: [
-    () => import("prettier/parser-babel"),
-    () => import("prettier/plugins/estree"),
-  ],
-  markdown: [() => import("prettier/parser-markdown")],
-  typescript: [
-    () => import("prettier/parser-typescript"),
-    () => import("prettier/plugins/estree"),
-  ],
-} as const;
-
-type LanguagesType = keyof typeof PRETTIER_PARSER_MODULES;
-
-async function loadPrettierParserByLang(lang: string) {
-  const dynamicImports = PRETTIER_PARSER_MODULES[lang as LanguagesType];
-  const modules = await Promise.all(
-    dynamicImports.map((dynamicImport) => dynamicImport()),
-  );
-  return modules;
-}
-
-async function loadPrettierFormat() {
-  const { format } = await import("prettier/standalone");
-  return format;
 }
 
 const PRETTIER_OPTIONS_BY_LANG: Record<string, Options> = {

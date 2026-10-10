@@ -224,10 +224,12 @@ real editor on the client, so it is safe in Next.js, Remix and other SSR setups.
 
 #### Next.js and serverless
 
-- **Bundle size on Cloudflare Workers.** A client component that imports `Editor` directly puts the editor's whole module
-  graph (Lexical, `shiki` grammars, `prettier` parsers) into Next's *server* bundle. Built with OpenNext that made the worker
-  34.9 MiB / 6.5 MiB gzipped, which only fits the paid plan. Loading the editor client-only keeps the server bundle at
-  ~1.1 MiB gzipped (renderer + viewer included):
+- **The editor's server footprint is small.** The 8 MB of `shiki` grammars/themes and the `prettier` parsers are resolved
+  through the `browser` export condition, so only client bundles contain them (all 232 languages and 64 themes, loaded lazily
+  as before). A server or worker bundle that merely renders the placeholder resolves empty stand-ins. Next.js on Cloudflare
+  Workers (OpenNext) measured 1.55 MiB gzipped with `<Editor>` imported directly into a client page, down from 6.5 MiB.
+- **Smallest possible server bundle.** To also keep Lexical and the editor's own code out of the server build, load the
+  editor client-only (1.1 MiB gzipped in the same measurement, which also includes the renderer and viewer):
 
   ```tsx
   "use client";
@@ -238,8 +240,24 @@ real editor on the client, so it is safe in Next.js, Remix and other SSR setups.
   ```
 
   The viewers and the headless renderer are unaffected; they are small and server-safe.
-- **Turbopack (Next 15.5) with pnpm** prints "Package prettier/shiki can't be external" warnings for the editor entry. They
-  are harmless; add `prettier` and `shiki` to your app's `dependencies` to silence them. Next 16 does not print them.
+- **Tests that run the built editor in Node.** A runner that resolves packages without the `browser` export condition gets
+  the server stand-ins: the editor works, but code is not syntax highlighted, the language menu is empty and the Prettier
+  button reports an error. Vitest with `environment: "jsdom"` is one (verified); to get everything back:
+
+  ```ts
+  // vitest.config.ts
+  export default defineConfig({
+    resolve: { conditions: ["browser"] },
+    ssr: { resolve: { conditions: ["browser"], externalConditions: ["browser"] } },
+    test: {
+      environment: "jsdom",
+      server: { deps: { inline: [/lexical-blog-editor/] } },
+    },
+  });
+  ```
+
+  (jsdom itself also lacks `ResizeObserver`, `matchMedia` and `Range#getBoundingClientRect`, which the editor's UI uses;
+  stub them as in `tests/conditions/code-highlighting.test.tsx`.)
 
 ### Media uploads
 

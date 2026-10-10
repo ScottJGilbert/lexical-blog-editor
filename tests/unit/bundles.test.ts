@@ -6,6 +6,7 @@
 import { describe, expect, it } from "vitest";
 import { build } from "esbuild";
 import { join } from "node:path";
+import { createRequire } from "node:module";
 
 const pkg = join(__dirname, "..", "..", "packages", "lexical-blog-editor");
 const calloutPkg = join(__dirname, "..", "..", "packages", "ext-callout");
@@ -109,5 +110,72 @@ describe("editor entry point", () => {
     });
     // The editor bundle must contain only this package's code.
     expect(b.inputs.every((i) => !i.includes("node_modules/") || i.includes("lexical-blog-editor"))).toBe(true);
+  });
+});
+
+describe("editor entry point: shiki and prettier are browser-only (export conditions)", () => {
+  /**
+   * Bundles the editor the way a consumer's bundler would, with different export
+   * conditions: "browser" for a client bundle, the Node defaults for a server
+   * (SSR / React Server Components / worker) bundle that only renders the placeholder.
+   */
+  async function editorGraph(conditions: string[], platform: "browser" | "node") {
+    const result = await build({
+      entryPoints: [join(pkg, "dist/editor/index.js")],
+      bundle: true, write: false, metafile: true, format: "esm", splitting: true, outdir: "out",
+      platform, conditions, logLevel: "silent", minify: true,
+      mainFields: platform === "browser" ? ["browser", "module", "main"] : ["module", "main"],
+      external: ["react", "react-dom", "react/jsx-runtime", "node:*"],
+      loader: { ".css": "empty", ".woff": "empty", ".woff2": "empty", ".ttf": "empty", ".svg": "dataurl" },
+      define: { "process.env.NODE_ENV": '"production"' },
+    });
+    const inputs = Object.keys(result.metafile!.inputs);
+    const names = (pattern: RegExp) => inputs.map((i) => pattern.exec(i)?.[1]).filter((n): n is string => !!n);
+    return {
+      languageModules: names(/@shikijs\/langs\/dist\/([^/]+)\.mjs$/),
+      themeModules: names(/@shikijs\/themes\/dist\/([^/]+)\.mjs$/),
+      prettier: inputs.filter((i) => /node_modules\/prettier\//.test(i)).length,
+      files: result.outputFiles.length,
+    };
+  }
+
+  const requireFromPkg = createRequire(join(pkg, "package.json"));
+  const catalog = () => ({
+    languages: requireFromPkg("shiki/langs").bundledLanguagesInfo as { id: string }[],
+    themes: requireFromPkg("shiki/themes").bundledThemesInfo as { id: string }[],
+  });
+
+  it("a browser bundle contains every shiki language and theme and the prettier parsers (nothing is dropped)", async () => {
+    const { languages, themes } = catalog();
+    const g = await editorGraph(["browser"], "browser");
+    // (shiki ships a few extra grammar modules that others embed, hence "contain" rather than "equal")
+    expect(languages.length).toBeGreaterThan(200);
+    expect(languages.filter((l) => !g.languageModules.includes(l.id)).map((l) => l.id)).toEqual([]);
+    expect(themes.length).toBeGreaterThan(50);
+    expect(themes.filter((t) => !g.themeModules.includes(t.id)).map((t) => t.id)).toEqual([]);
+    expect(g.prettier).toBeGreaterThanOrEqual(7);
+  }, 120_000);
+
+  it("a server bundle contains none of them", async () => {
+    const g = await editorGraph(["node"], "node");
+    expect(g.languageModules).toEqual([]);
+    expect(g.themeModules).toEqual([]);
+    expect(g.prettier).toBe(0);
+  }, 120_000);
+
+  it("the browser catalog is exactly shiki's own", async () => {
+    const mod = await import(join(pkg, "dist/editor/internal/shiki-catalog.browser.js"));
+    const { languages, themes } = catalog();
+    expect(mod.bundledLanguagesInfo.map((l: { id: string }) => l.id)).toEqual(languages.map((l) => l.id));
+    expect(mod.bundledThemesInfo.map((t: { id: string }) => t.id)).toEqual(themes.map((t) => t.id));
+  });
+
+  it("the server stand-ins keep the same shape and fail loudly instead of silently misbehaving", async () => {
+    const catalogStub = await import(join(pkg, "dist/editor/internal/shiki-catalog.server.js"));
+    expect(catalogStub.bundledLanguagesInfo).toEqual([]);
+    expect(catalogStub.bundledThemesInfo).toEqual([]);
+    const loader = await import(join(pkg, "dist/editor/internal/prettier-loader.server.js"));
+    await expect(loader.loadPrettierFormat()).rejects.toThrow(/browser/);
+    await expect(loader.loadPrettierParserByLang("js")).rejects.toThrow(/browser/);
   });
 });

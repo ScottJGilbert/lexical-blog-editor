@@ -74,6 +74,30 @@
     "./styles/ViewerThemeComplete.css": "./dist/styles/ViewerThemeComplete.css",
     "./package.json": "./package.json"
   },
+  "imports": {
+    "#shiki-catalog": {
+      "types": "./src/editor/internal/shiki-catalog.browser.ts",
+      "browser": {
+        "import": "./dist/editor/internal/shiki-catalog.browser.js",
+        "require": "./dist/editor/internal/shiki-catalog.browser.cjs"
+      },
+      "default": {
+        "import": "./dist/editor/internal/shiki-catalog.server.js",
+        "require": "./dist/editor/internal/shiki-catalog.server.cjs"
+      }
+    },
+    "#prettier-loader": {
+      "types": "./src/editor/internal/prettier-loader.browser.ts",
+      "browser": {
+        "import": "./dist/editor/internal/prettier-loader.browser.js",
+        "require": "./dist/editor/internal/prettier-loader.browser.cjs"
+      },
+      "default": {
+        "import": "./dist/editor/internal/prettier-loader.server.js",
+        "require": "./dist/editor/internal/prettier-loader.server.cjs"
+      }
+    }
+  },
   "files": [
     "dist",
     "README.md",
@@ -119,7 +143,6 @@
     "@lexical/selection": "^0.40.0",
     "@lexical/table": "^0.40.0",
     "@lexical/utils": "^0.40.0",
-    "@lexical/yjs": "^0.40.0",
     "@shikijs/core": "^3.22.0",
     "@shikijs/engine-javascript": "^3.22.0",
     "@shikijs/types": "^3.22.0",
@@ -129,8 +152,7 @@
     "prettier": "^3.8.1",
     "react-day-picker": "^9.13.0",
     "react-error-boundary": "^6.1.0",
-    "shiki": "^3.22.0",
-    "yjs": "^13.6.29"
+    "shiki": "^3.22.0"
   },
   "devDependencies": {
     "@lexical/headless": "^0.40",

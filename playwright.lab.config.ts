@@ -30,11 +30,12 @@ export const targets: Record<string, Target> = {
   "next16-turbopack-dev": { edge: true, port: 4184, mode: "dev", app: "next16-app", distDir: ".next-turbo-dev", command: "pnpm run sync && pnpm exec next dev -p 4184" },
   "next16-webpack": { edge: true, port: 4185, mode: "prod", app: "next16-app", distDir: ".next-webpack", command: "pnpm run build:webpack && pnpm exec next start -p 4185" },
   // Next 16 (Turbopack) built by OpenNext and served by `wrangler dev` inside real workerd.
-  // `naive` imports the Editor straight into a client page (so Next's server bundle includes it);
-  // `lean` loads it with next/dynamic({ ssr: false }). The size budgets document the difference:
-  // naive fits the paid plan (10 MiB gzip) but not the free one (3 MiB); lean fits both comfortably.
-  "next16-workerd": { port: 4186, mode: "prod", edge: false, app: "next-cloudflare", distDir: ".next", workerVariant: "naive", maxWorkerGzipKiB: 8 * 1024, command: "pnpm run cf:build && pnpm exec opennextjs-cloudflare preview --port 4186 --ip 127.0.0.1" },
-  "next16-workerd-lean": { port: 4187, mode: "prod", edge: false, app: "next-cloudflare", distDir: ".next", workerVariant: "lean", maxWorkerGzipKiB: 2 * 1024, command: "pnpm run cf:build && pnpm exec opennextjs-cloudflare preview --port 4187 --ip 127.0.0.1" },
+  // `naive` imports the Editor straight into a client page (so Next's server bundle includes
+  // Lexical and the editor's own code, but not shiki or prettier: those resolve to empty stand-ins
+  // outside browser bundles); `lean` loads it with next/dynamic({ ssr: false }) and keeps all of it
+  // out. Both fit the free plan's 3 MiB gzip limit with room to spare.
+  "next16-workerd": { port: 4186, mode: "prod", edge: false, app: "next-cloudflare", distDir: ".next", workerVariant: "naive", maxWorkerGzipKiB: 2 * 1024, command: "pnpm run cf:build && pnpm exec opennextjs-cloudflare preview --port 4186 --ip 127.0.0.1" },
+  "next16-workerd-lean": { port: 4187, mode: "prod", edge: false, app: "next-cloudflare", distDir: ".next", workerVariant: "lean", maxWorkerGzipKiB: 1.5 * 1024, command: "pnpm run cf:build && pnpm exec opennextjs-cloudflare preview --port 4187 --ip 127.0.0.1" },
 };
 
 const selected = process.env.LAB_TARGET ?? "next16-turbopack";

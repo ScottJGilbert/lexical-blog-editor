@@ -54,6 +54,9 @@ export default defineConfig({
             "@blog/render/katex": src("render/katex.ts"),
             "@blog/render": src("render/index.ts"),
             "@blog/editor": src("editor"),
+            // Source-level runs do not need a build: resolve the private imports to the sources.
+            "#shiki-catalog": src("editor/internal/shiki-catalog.server.ts"),
+            "#prettier-loader": src("editor/internal/prettier-loader.server.ts"),
           },
         },
         test: {
@@ -87,6 +90,24 @@ export default defineConfig({
             : {}),
         },
       })),
+          // How the built editor behaves with and without the `browser` export condition.
+      {
+        extends: false as const,
+        define: { __EXPECT_HIGHLIGHT__: "false" },
+        test: { name: "conditions-default", environment: "jsdom", include: ["tests/conditions/**/*.test.tsx"] },
+      },
+      {
+        extends: false as const,
+        define: { __EXPECT_HIGHLIGHT__: "true" },
+        resolve: { conditions: ["browser"] },
+        ssr: { resolve: { conditions: ["browser"], externalConditions: ["browser"] } },
+        test: {
+          name: "conditions-browser",
+          environment: "jsdom",
+          include: ["tests/conditions/**/*.test.tsx"],
+          server: { deps: { inline: [/lexical-blog-editor/] } },
+        },
+      },
     ],
   },
 });

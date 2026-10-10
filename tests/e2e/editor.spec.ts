@@ -138,6 +138,67 @@ test.describe("extensions", () => {
   });
 });
 
+test.describe("code blocks (shiki and prettier are lazy browser-only chunks)", () => {
+  async function newCodeBlock(page: import("@playwright/test").Page, code: string) {
+    await open(page);
+    await editorBox(page).click();
+    await page.keyboard.press("ControlOrMeta+A");
+    await page.keyboard.press("Backspace");
+    await page.keyboard.type("/code");
+    await page.locator(".component-picker-menu .item", { hasText: /^\s*Code\s*$/ }).click();
+    await page.keyboard.type(code);
+  }
+
+  const colors = (page: import("@playwright/test").Page) =>
+    page.locator("code.PlaygroundEditorTheme__code span[style*='color']").evaluateAll((els) =>
+      Array.from(new Set(els.map((el) => (el as HTMLElement).style.color))),
+    );
+
+  test("code is syntax highlighted", async ({ page }) => {
+    await newCodeBlock(page, "const answer = 42;");
+    await expect.poll(async () => (await colors(page)).length).toBeGreaterThan(1);
+  });
+
+  test("switching the language lazy-loads that grammar and re-highlights", async ({ page }) => {
+    await newCodeBlock(page, "fn main() { let answer: u32 = 42; }");
+    const grammars: string[] = [];
+    page.on("request", (r) => /\/(rust|python)-[\w-]+\.js/.test(r.url()) && grammars.push(r.url()));
+    await page.locator('button[aria-label="Select language category"]').click();
+    await page.locator(".dropdown .item", { hasText: /^\s*Backend\s*$/ }).click();
+    await page.locator('button[aria-label="Select language"]').first().click();
+    await page.locator(".dropdown .item", { hasText: /^\s*Rust\s*$/ }).click();
+    await expect.poll(async () => (await colors(page)).length).toBeGreaterThan(2);
+    expect(grammars.some((u) => /rust-/.test(u)), `requested: ${grammars}`).toBe(true);
+    expect((await savedState(page)).includes('"language":"rust"')).toBe(true);
+  });
+
+  test("the language picker offers the full curated list", async ({ page }) => {
+    await newCodeBlock(page, "x");
+    await page.locator('button[aria-label="Select language category"]').click();
+    const categories = await page.locator(".dropdown .item").allTextContents();
+    expect(categories.map((c) => c.trim())).toEqual([
+      "Backend", "Database", "Data Science & Math", "DevOps/Config", "Functional Programming", "Markup & Docs",
+      "Mobile Development", "Shell & Automation", "Systems & Low Level", "Web Development", "Miscellaneous",
+    ]);
+    // The languages inside a category come from the shiki catalog.
+    await page.locator(".dropdown .item", { hasText: /^\s*Backend\s*$/ }).click();
+    await page.locator('button[aria-label="Select language"]').first().click();
+    const languages = (await page.locator(".dropdown .item").allTextContents()).map((l) => l.trim());
+    for (const expected of ["Go", "Java", "Python", "Ruby", "Rust", "PHP"]) expect(languages).toContain(expected);
+    expect(languages.length).toBeGreaterThan(15);
+  });
+
+  test("prettier formats a JavaScript block (parsers load on demand)", async ({ page }) => {
+    await newCodeBlock(page, "const   a  =   {b:1,c:2}");
+    const parsers: string[] = [];
+    page.on("request", (r) => /parser-babel|estree|standalone/.test(r.url()) && parsers.push(r.url()));
+    await page.locator("code.PlaygroundEditorTheme__code").hover();
+    await page.locator('button[aria-label="prettier"]').click();
+    await expect(page.locator("code.PlaygroundEditorTheme__code")).toContainText("const a = { b: 1, c: 2 };");
+    expect(parsers.length).toBeGreaterThan(0);
+  });
+});
+
 test.describe("media uploads", () => {
   test("toolbar: Insert > Image > File uploads via onUpload and emits events", async ({ page }) => {
     await open(page);

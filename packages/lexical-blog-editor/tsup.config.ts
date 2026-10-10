@@ -73,6 +73,10 @@ export default defineConfig([
     // Everything in dependencies/peerDependencies stays external (tsup default),
     // except package stylesheets, which are folded into dist/editor/index.css.
     noExternal: [/\.css$/],
+    // `#...` are package.json "imports" entries, resolved by the consumer's bundler
+    // so browser bundles get the real shiki catalog / prettier loader and server
+    // bundles get empty stand-ins (see src/editor/internal).
+    external: [/^#/],
     esbuildPlugins: [bundlePackageCss],
     loader: {
       ".woff": "file",
@@ -86,5 +90,21 @@ export default defineConfig([
     esbuildOptions(options) {
       options.jsx = "automatic";
     },
+  },
+  // Browser/server variants behind the "#shiki-catalog" and "#prettier-loader" import map
+  // entries. shiki and prettier stay external: the consumer's bundler splits them.
+  {
+    ...shared,
+    entry: {
+      "editor/internal/shiki-catalog.browser": "src/editor/internal/shiki-catalog.browser.ts",
+      "editor/internal/shiki-catalog.server": "src/editor/internal/shiki-catalog.server.ts",
+      "editor/internal/prettier-loader.browser": "src/editor/internal/prettier-loader.browser.ts",
+      "editor/internal/prettier-loader.server": "src/editor/internal/prettier-loader.server.ts",
+    },
+    format: ["esm", "cjs"],
+    dts: false,
+    splitting: false,
+    sourcemap: false,
+    platform: "browser",
   },
 ]);
