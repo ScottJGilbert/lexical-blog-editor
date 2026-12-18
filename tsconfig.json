@@ -20,16 +20,6 @@
       "@/*": ["./src/*"]
     }
   },
-  "include": [
-    "src",
-    "**/*.ts",
-    "**/*.tsx",
-    "**/*.mts",
-    "**/*.css",
-    "**/*.gif",
-    "**/*.jpg",
-    "**/*.png",
-    "**/*.svg"
-  ],
+  "include": ["src"],
   "exclude": ["node_modules", "srcOld", "build"]
 }
