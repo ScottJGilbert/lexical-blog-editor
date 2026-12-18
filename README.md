@@ -121,6 +121,26 @@ import { Viewer } from "@scottjgilbert/lexical-blog-editor/viewer";
 | ---------- | ----------------------- | ------------ | --------------------------------------------------------------------------------------------------------- |
 | `state`    | `EditorState \| string` | **Required** | Serialized editor state string (from `JSON.stringify(editorState.toJSON())`) or an `EditorState` instance |
 | `sanitize` | `boolean`               | `true`       | Sanitizes generated HTML with DOMPurify and an iframe allowlist for YouTube, Figma, and Twitter embeds    |
+| `allowThirdPartyEmbeds` | `boolean`  | `true`       | When `false`, YouTube, Figma, tweet and other iframe embeds are replaced with a placeholder and a link, so nothing loads from the third party |
+
+#### Third-party embeds & consent
+
+YouTube, Figma and tweet embeds send the reader's data (IP address, and for some, cookies) to third parties. If your site needs consent first (GDPR, CCPA/CPRA, etc.), read your own consent cookie and pass the result. The viewer does not read cookies itself.
+
+```tsx
+// Next.js server component
+import { cookies } from "next/headers";
+
+const consent = (await cookies()).get("cookie-consent")?.value === "accepted";
+<Viewer state={savedState} allowThirdPartyEmbeds={consent} />;
+```
+
+```tsx
+// Client component: pass your consent banner's state
+<Viewer state={savedState} allowThirdPartyEmbeds={hasAcceptedCookies} />
+```
+
+Blocked embeds render a `.ViewerTheme__embedBlocked` box, styled in the bundled theme CSS. Only the viewer is gated: embeds inside the `Editor` always load, since authors add them on purpose.
 
 ## Features
 

@@ -10,10 +10,13 @@ import { Tweet } from "react-tweet";
 import parse, { Element } from "html-react-parser";
 import { JSDOM } from "jsdom";
 import theme from "../themes/ViewerTheme";
+import { blockedEmbed } from "./blockedEmbed";
 
 export interface ViewerProps {
   state: EditorState | string;
   sanitize?: boolean;
+  /** Set to false to replace third-party embeds with a placeholder (e.g. when the user has not accepted non-essential cookies). Defaults to true. */
+  allowThirdPartyEmbeds?: boolean;
 }
 
 /**
@@ -22,6 +25,8 @@ export interface ViewerProps {
  * HTML content is sanitized by stripping tags and running DOMPurify by default. This can be disabled by setting the `sanitize` prop to false - **not recommended for client-facing editors**.
  *
  * Note: DOMPurify is configured to allow iframes. A custom whitelist is applied to only allow iframes from YouTube, Figma, and Twitter.
+ *
+ * Third-party embeds (YouTube, Figma, tweets, and any other iframe) load by default. Pass `allowThirdPartyEmbeds={false}` until the user has consented to non-essential cookies, and each embed is replaced with a placeholder that loads nothing from the third party.
  * @param {ViewerProps} props
  * @returns {JSX.Element}
  */
@@ -29,6 +34,7 @@ export interface ViewerProps {
 export const Viewer: React.FC<ViewerProps> = ({
   state,
   sanitize = true,
+  allowThirdPartyEmbeds = true,
 }: ViewerProps): JSX.Element => {
   if (typeof window === "undefined") {
     (global as any).window = new JSDOM("").window;
@@ -80,13 +86,13 @@ export const Viewer: React.FC<ViewerProps> = ({
 
         const allowedSources = [
           "https://www.youtube.com/embed",
+          "https://www.youtube-nocookie.com/embed",
           "https://www.figma.com/embed",
           "https://platform.twitter.com/widgets.js",
         ];
 
         const parser = new window.DOMParser();
         const doc = parser.parseFromString(clean, "text/html");
-          "https://www.youtube-nocookie.com/embed",
         const iframes = doc.querySelectorAll("iframe");
 
         iframes.forEach((iframe) => {
@@ -108,6 +114,16 @@ export const Viewer: React.FC<ViewerProps> = ({
 
     const parsedContent = parse(clean, {
       replace: (domNode) => {
+        if (
+          !allowThirdPartyEmbeds &&
+          domNode &&
+          typeof domNode === "object" &&
+          "name" in domNode &&
+          "attribs" in domNode
+        ) {
+          const blocked = blockedEmbed(domNode.name, domNode.attribs);
+          if (blocked) return blocked;
+        }
         if (
           domNode &&
           typeof domNode === "object" &&
