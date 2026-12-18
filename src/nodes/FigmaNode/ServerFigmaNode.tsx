@@ -1,4 +1,6 @@
 import type {
+  DOMConversionMap,
+  DOMExportOutput,
   EditorConfig,
   ElementFormatType,
   LexicalEditor,
@@ -81,6 +83,33 @@ export class FigmaNode extends DecoratorBlockNode {
   constructor(id: string, format?: ElementFormatType, key?: NodeKey) {
     super(format, key);
     this.__id = id;
+  }
+
+  exportDOM(): DOMExportOutput {
+    const element = document.createElement("iframe");
+    element.setAttribute("data-lexical-figma", this.__id);
+    element.setAttribute("width", "560");
+    element.setAttribute("height", "315");
+    element.setAttribute(
+      "src",
+      `https://www.figma.com/embed?embed_host=lexical&url=https://www.figma.com/file/${this.__id}`,
+    );
+    element.setAttribute("allowfullscreen", "true");
+    element.setAttribute("title", "Figma document");
+    return { element };
+  }
+
+  static importDOM(): DOMConversionMap | null {
+    return {
+      iframe: (domNode: HTMLElement) => {
+        const documentID = domNode.getAttribute("data-lexical-figma");
+        if (!documentID) return null;
+        return {
+          conversion: () => ({ node: $createFigmaNode(documentID) }),
+          priority: 1,
+        };
+      },
+    };
   }
 
   updateDOM(): false {
