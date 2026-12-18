@@ -86,6 +86,7 @@ export const Viewer: React.FC<ViewerProps> = ({
 
         const parser = new window.DOMParser();
         const doc = parser.parseFromString(clean, "text/html");
+          "https://www.youtube-nocookie.com/embed",
         const iframes = doc.querySelectorAll("iframe");
 
         iframes.forEach((iframe) => {
